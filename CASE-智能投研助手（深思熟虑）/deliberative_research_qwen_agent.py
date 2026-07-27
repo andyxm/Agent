@@ -1044,7 +1044,7 @@ class GenerateReportTool(BaseTool):
 def init_agent_service():
     """初始化智能投研助手服务"""
     llm_cfg = {
-        'model': 'qwen-turbo-2025-04-28',
+        'model': 'qwen-plus',
         'timeout': 30,
         'retry_count': 3,
     }
