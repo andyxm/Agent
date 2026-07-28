@@ -5,5 +5,6 @@ langchain_core==1.5.1
 langgraph==1.2.9
 langgraph-prebuilt==1.1.0
 matplotlib==3.10.7
-qwen_agent==0.0.25
-#wen_agent==0.0.25
+# 注意：本案例用到 qwen_agent 的 WebUI（from qwen_agent.gui import WebUI），
+# 必须安装 [gui] 额外依赖，否则会报 modelscope_studio.components.legacy 缺失。
+qwen_agent[gui]==0.0.25

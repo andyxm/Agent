@@ -877,67 +877,74 @@ class GenerateReportTool(BaseTool):
         time_horizon = args['time_horizon']
         
         # 安全解析 perception_data
-        try:
-            perception_data = json.loads(args['perception_data'])
-        except (json.JSONDecodeError, TypeError):
-            perception_data = {
-                "market_overview": f"基于{research_topic}的市场概况分析，重点关注{industry_focus}领域在{time_horizon}时间框架下的发展态势。",
-                "key_indicators": {
-                    "GDP增长率": "5.2% - 经济基本面稳健",
-                    "CPI指数": "2.1% - 通胀压力可控",
-                    "PMI指数": "51.2 - 制造业扩张",
-                    "市场情绪指数": "中性偏乐观"
-                },
-                "recent_news": [
-                    f"政策支持{industry_focus}发展，相关补贴政策延续",
-                    f"{industry_focus}技术突破，成本持续下降",
-                    f"国际竞争加剧，{industry_focus}产业链重构"
-                ],
-                "industry_trends": {
-                    "技术创新": f"{industry_focus}领域技术迭代加速",
-                    "市场格局": "头部企业集中度提升，中小企业分化明显",
-                    "政策环境": "支持政策持续，监管框架完善"
-                }
+        # 默认模板：与决策阶段生成结构对齐，用于补齐 LLM 重序列化时丢失/改名的字段
+        default_perception = {
+            "market_overview": f"基于{research_topic}的市场概况分析，重点关注{industry_focus}领域在{time_horizon}时间框架下的发展态势。",
+            "key_indicators": {
+                "GDP增长率": "5.2% - 经济基本面稳健",
+                "CPI指数": "2.1% - 通胀压力可控",
+                "PMI指数": "51.2 - 制造业扩张",
+                "市场情绪指数": "中性偏乐观"
+            },
+            "recent_news": [
+                f"政策支持{industry_focus}发展，相关补贴政策延续",
+                f"{industry_focus}技术突破，成本持续下降",
+                f"国际竞争加剧，{industry_focus}产业链重构"
+            ],
+            "industry_trends": {
+                "技术创新": f"{industry_focus}领域技术迭代加速",
+                "市场格局": "头部企业集中度提升，中小企业分化明显",
+                "政策环境": "支持政策持续，监管框架完善"
             }
-        
-        # 安全解析 world_model
+        }
         try:
-            world_model = json.loads(args['world_model'])
+            parsed = json.loads(args['perception_data'])
+            perception_data = {**default_perception, **parsed} if isinstance(parsed, dict) else default_perception
         except (json.JSONDecodeError, TypeError):
-            world_model = {
-                "market_state": f"当前{industry_focus}市场处于成长期向成熟期过渡阶段，{time_horizon}内有望保持稳定增长",
-                "economic_cycle": "经济处于复苏期，政策支持力度加大，为行业发展提供有利环境",
-                "risk_factors": [
-                    "技术路线变更风险",
-                    "政策调整不确定性",
-                    "国际竞争加剧",
-                    "原材料价格波动"
-                ],
-                "opportunity_areas": [
-                    "技术创新带来的成本下降",
-                    "政策支持持续加码",
-                    "市场需求快速增长",
-                    "产业链完善度提升"
-                ],
-                "market_sentiment": "市场情绪整体乐观，投资者对行业前景看好，但需关注短期波动"
-            }
-        
-        # 安全解析 selected_plan
+            perception_data = default_perception
+
+        # 安全解析 world_model（缺字段时回退默认值，避免 KeyError）
+        default_world = {
+            "market_state": f"当前{industry_focus}市场处于成长期向成熟期过渡阶段，{time_horizon}内有望保持稳定增长",
+            "economic_cycle": "经济处于复苏期，政策支持力度加大，为行业发展提供有利环境",
+            "risk_factors": [
+                "技术路线变更风险",
+                "政策调整不确定性",
+                "国际竞争加剧",
+                "原材料价格波动"
+            ],
+            "opportunity_areas": [
+                "技术创新带来的成本下降",
+                "政策支持持续加码",
+                "市场需求快速增长",
+                "产业链完善度提升"
+            ],
+            "market_sentiment": "市场情绪整体乐观，投资者对行业前景看好，但需关注短期波动"
+        }
         try:
-            selected_plan = json.loads(args['selected_plan'])
+            parsed = json.loads(args['world_model'])
+            world_model = {**default_world, **parsed} if isinstance(parsed, dict) else default_world
         except (json.JSONDecodeError, TypeError):
-            selected_plan = {
-                "selected_plan_id": "growth_focused",
-                "investment_thesis": f"基于{industry_focus}的强劲增长势头和明确的政策支持，建议采用成长型投资策略",
-                "supporting_evidence": [
-                    "行业增长确定性高，市场需求旺盛",
-                    "政策支持力度持续加大",
-                    "技术成熟度不断提升，成本持续下降"
-                ],
-                "risk_assessment": "主要风险包括估值偏高、竞争加剧和政策调整，建议分散投资并设置止损",
-                "recommendation": f"建议{time_horizon}内配置60-80%资金于成长型标的，20-40%配置于价值型标的",
-                "timeframe": f"{time_horizon}投资周期，建议定期评估和调整"
-            }
+            world_model = default_world
+
+        # 安全解析 selected_plan（决策阶段结构，缺 investment_thesis 等键时回退默认值）
+        default_plan = {
+            "selected_plan_id": "growth_focused",
+            "investment_thesis": f"基于{industry_focus}的强劲增长势头和明确的政策支持，建议采用成长型投资策略",
+            "supporting_evidence": [
+                "行业增长确定性高，市场需求旺盛",
+                "政策支持力度持续加大",
+                "技术成熟度不断提升，成本持续下降"
+            ],
+            "risk_assessment": "主要风险包括估值偏高、竞争加剧和政策调整，建议分散投资并设置止损",
+            "recommendation": f"建议{time_horizon}内配置60-80%资金于成长型标的，20-40%配置于价值型标的",
+            "timeframe": f"{time_horizon}投资周期，建议定期评估和调整"
+        }
+        try:
+            parsed = json.loads(args['selected_plan'])
+            selected_plan = {**default_plan, **parsed} if isinstance(parsed, dict) else default_plan
+        except (json.JSONDecodeError, TypeError):
+            selected_plan = default_plan
         
         # 生成完整报告
         timestamp = datetime.now().strftime("%Y年%m月%d日 %H:%M")
